@@ -14,6 +14,7 @@ type Phase = 'intro' | 'quiet' | 'ready' | 'blowing' | 'result'
 const QUIET_SECONDS = 1.2
 const GAP_SECONDS = 0.4 // a tiny pause does not end the "sss"
 const FULL_SECONDS = 15
+const MIN_THRESHOLD = 0.004
 
 export function breathStars(seconds: number): number {
   return seconds >= 12 ? 3 : seconds >= 8 ? 2 : seconds >= 1.5 ? 1 : 0
@@ -45,28 +46,30 @@ function Inner({ mic }: { mic: Mic }) {
   }
   const [seconds, setSeconds] = useState(0)
   const [result, setResult] = useState<{ seconds: number; stars: number; newBest: boolean } | null>(null)
-  const t = useRef({ quiet: 0, noise: [] as number[], threshold: 0.02, wait: 0, held: 0, gap: 0 })
+  const t = useRef({ quiet: 0, noise: [] as number[], threshold: 0.006, held: 0, gap: 0 })
 
-  usePitch(mic, (f) => {
+  const frame = usePitch(mic, (f) => {
+    // "sss" is a high, hissy sound, so the high part of the sound is measured.
+    const level = f.hiRms
     const s = t.current
     const phase = phaseRef.current
     if (phase === 'quiet') {
       s.quiet += f.dt
-      s.noise.push(f.rms)
+      s.noise.push(level)
       if (s.quiet >= QUIET_SECONDS) {
         const sorted = [...s.noise].sort((a, b) => a - b)
-        const floor = sorted[Math.floor(sorted.length * 0.8)] ?? 0
-        s.threshold = Math.max(0.015, floor * 2.5)
+        const floor = sorted[Math.floor(sorted.length * 0.6)] ?? 0
+        s.threshold = Math.min(0.03, Math.max(MIN_THRESHOLD, floor * 2.5))
         setPhase('ready')
       }
     } else if (phase === 'ready') {
-      if (f.rms > s.threshold) {
+      if (level > s.threshold) {
         s.held = 0
         s.gap = 0
         setPhase('blowing')
       }
     } else if (phase === 'blowing') {
-      if (f.rms > s.threshold) {
+      if (level > s.threshold) {
         s.held += s.gap + f.dt
         s.gap = 0
       } else {
@@ -94,7 +97,7 @@ function Inner({ mic }: { mic: Mic }) {
 
   const begin = () => {
     stopSpeaking()
-    t.current = { quiet: 0, noise: [], threshold: 0.02, wait: 0, held: 0, gap: 0 }
+    t.current = { quiet: 0, noise: [], threshold: MIN_THRESHOLD, held: 0, gap: 0 }
     setSeconds(0)
     setResult(null)
     setPhase('quiet')
@@ -132,6 +135,11 @@ function Inner({ mic }: { mic: Mic }) {
         <BalloonPicture fill={phase === 'blowing' ? seconds / FULL_SECONDS : 0} />
         <Bird mood={phase === 'blowing' ? 'sing' : phase === 'quiet' ? 'listen' : 'idle'} size={90} className="balloon-bird" />
       </div>
+      {phase !== 'intro' && (
+        <div className="level-bar" aria-hidden>
+          <div className="level-bar__fill" style={{ width: `${Math.min(100, (frame.hiRms / (t.current.threshold * 3)) * 100)}%` }} />
+        </div>
+      )}
       {phase === 'intro' && (
         <>
           <p className="hint">{T.balloon.best(fmt(progress.balloon.best))}</p>

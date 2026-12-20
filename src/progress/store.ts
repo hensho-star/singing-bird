@@ -21,7 +21,7 @@ export interface Progress {
   version: 1
   welcomed: boolean
   range: { low: number; high: number } | null
-  settings: { volume: number; voice: boolean }
+  settings: { volume: number; voice: boolean; voiceChosen?: boolean }
   balloon: { best: number; stars: number }
   echo: LevelProgress
   ear: LevelProgress
@@ -37,7 +37,7 @@ export function freshProgress(): Progress {
     version: 1,
     welcomed: false,
     range: null,
-    settings: { volume: 0.8, voice: true },
+    settings: { volume: 0.8, voice: false },
     balloon: { best: 0, stars: 0 },
     echo: { unlocked: 1, stars: {} },
     ear: { unlocked: 1, stars: {} },
@@ -52,7 +52,10 @@ function load(): Progress {
     if (!raw) return freshProgress()
     const data = JSON.parse(raw) as Partial<Progress>
     const base = freshProgress()
-    return { ...base, ...data, settings: { ...base.settings, ...data.settings } }
+    const settings = { ...base.settings, ...data.settings }
+    // The phone's built-in Hebrew voice is not pleasant, so it is off unless a parent turned it on.
+    if (!settings.voiceChosen) settings.voice = false
+    return { ...base, ...data, settings }
   } catch {
     return freshProgress()
   }

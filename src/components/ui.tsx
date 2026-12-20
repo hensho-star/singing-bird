@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 import { T } from '../texts'
 import { speak, stopSpeaking } from '../audio/speech'
 import { playPop } from '../audio/synth'
+import { useProgress } from '../progress/store'
 
 export function Screen({
   title,
@@ -17,6 +18,7 @@ export function Screen({
   instructions?: string
   className?: string
 }) {
+  const voiceOn = useProgress().settings.voice
   return (
     <div className={`screen ${className}`}>
       {(title || onBack) && (
@@ -36,7 +38,7 @@ export function Screen({
             <span className="icon-spacer" />
           )}
           <h1 className="topbar__title">{title}</h1>
-          {instructions ? (
+          {instructions && voiceOn ? (
             <button className="icon-btn" aria-label={T.common.hear} onClick={() => speak(instructions)}>
               🔊
             </button>

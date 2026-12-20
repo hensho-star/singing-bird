@@ -13,17 +13,20 @@ const PARTIALS: [number, number, number][] = [
   [5.02, 0.04, 0.3],
 ]
 
-let busyUntil = 0 // AudioContext time until which our own sound may reach the mic
+// Wall-clock time (ms) until which our own sound may reach the mic.
+// Wall clock, not AudioContext time: if iOS puts the sound to sleep, the
+// AudioContext clock stops, and the mic must not be ignored forever.
+let busyUntil = 0
 
 /** True while the app is playing (plus a short tail), so the mic ignores it. */
 export function isPlaying(): boolean {
-  const c = getContext()
-  return c.currentTime < busyUntil
+  return performance.now() < busyUntil
 }
 
 /** Plays one note. Returns the number of seconds until it is finished. */
 export function playNote(midi: number, duration = 1.2, when = 0, level = 0.5): number {
   const c = getContext()
+  if (c.state !== 'running') void c.resume().catch(() => undefined)
   const out = getOutput()
   const t0 = c.currentTime + 0.03 + when
   const f = midiToFreq(midi)
@@ -51,7 +54,7 @@ export function playNote(midi: number, duration = 1.2, when = 0, level = 0.5): n
     osc.start(t0)
     osc.stop(t0 + duration + 0.5)
   }
-  busyUntil = Math.max(busyUntil, t0 + duration + 0.35)
+  busyUntil = Math.max(busyUntil, performance.now() + (0.03 + when + duration + 0.35) * 1000)
   return when + duration + 0.05
 }
 

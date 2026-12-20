@@ -6,6 +6,7 @@ import { BigButton, Screen } from '../components/ui'
 import { DEFAULT_RANGE, letterName, solfegeName } from '../music/notes'
 import { resetProgress, streak, totalStars, updateProgress, useProgress } from '../progress/store'
 import { T } from '../texts'
+import { SoundCheck } from './SoundCheck'
 
 function Gate({ onPass }: { onPass: () => void }) {
   const [q] = useState(() => ({ a: 3 + Math.floor(Math.random() * 7), b: 3 + Math.floor(Math.random() * 7) }))
@@ -109,12 +110,17 @@ export function Parents({ onBack, onRecalibrate }: { onBack: () => void; onRecal
               onClick={() => {
                 const on = !p.settings.voice
                 setVoiceEnabled(on)
-                updateProgress((s) => ({ ...s, settings: { ...s.settings, voice: on } }))
+                updateProgress((s) => ({ ...s, settings: { ...s.settings, voice: on, voiceChosen: true } }))
               }}
             >
               🔊 {p.settings.voice ? T.parents.on : T.parents.off}
             </BigButton>
+            <p className="small" style={{ marginTop: 8 }}>
+              {T.parents.voiceNote}
+            </p>
           </section>
+
+          <SoundCheck />
 
           <section className="card">
             <h2>{T.parents.tips}</h2>

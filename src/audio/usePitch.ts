@@ -11,6 +11,8 @@ export interface PitchFrame {
   midi: number | null
   /** Loudness (RMS of the samples), roughly 0 … 0.5. */
   rms: number
+  /** Loudness of the high sounds only (like "sss"), roughly 0 … 0.3. */
+  hiRms: number
   /** Seconds since the previous frame. */
   dt: number
   /** True while she has been very loud for a little while. */
@@ -18,7 +20,7 @@ export interface PitchFrame {
 }
 
 const MIN_CLARITY = 0.88
-const MIN_RMS = 0.012
+const MIN_RMS = 0.006
 const MIN_FREQ = 80
 const MAX_FREQ = 1100
 export const LOUD_RMS = 0.32
@@ -30,7 +32,7 @@ const LOUD_SECONDS = 0.8
  * reference tone is not mistaken for her voice.
  */
 export function usePitch(mic: Mic | null, onFrame?: (f: PitchFrame) => void): PitchFrame {
-  const [frame, setFrame] = useState<PitchFrame>({ midi: null, rms: 0, dt: 0, loud: false })
+  const [frame, setFrame] = useState<PitchFrame>({ midi: null, rms: 0, hiRms: 0, dt: 0, loud: false })
   const cb = useRef(onFrame)
   cb.current = onFrame
 
@@ -50,8 +52,17 @@ export function usePitch(mic: Mic | null, onFrame?: (f: PitchFrame) => void): Pi
       last = now
       mic.analyser.getFloatTimeDomainData(buf)
       let sum = 0
-      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]
+      let hiSum = 0
+      for (let i = 0; i < buf.length; i++) {
+        sum += buf[i] * buf[i]
+        // The difference between neighbouring samples keeps mostly high sounds.
+        if (i > 0) {
+          const d = buf[i] - buf[i - 1]
+          hiSum += d * d
+        }
+      }
       const rms = Math.sqrt(sum / buf.length)
+      const hiRms = Math.sqrt(hiSum / buf.length)
 
       const busy = isPlaying() || isSpeaking()
       let raw: number | null = null
@@ -62,7 +73,7 @@ export function usePitch(mic: Mic | null, onFrame?: (f: PitchFrame) => void): Pi
       const midi = busy ? (smoother.reset(), null) : smoother.push(raw)
 
       loudTime = rms > LOUD_RMS ? loudTime + dt : Math.max(0, loudTime - dt * 0.5)
-      const f: PitchFrame = { midi, rms, dt, loud: loudTime > LOUD_SECONDS }
+      const f: PitchFrame = { midi, rms, hiRms, dt, loud: loudTime > LOUD_SECONDS }
       cb.current?.(f)
       setFrame(f)
       raf = requestAnimationFrame(tick)

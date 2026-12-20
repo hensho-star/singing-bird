@@ -3,6 +3,7 @@ import { setVolume } from './audio/engine'
 import { setVoiceEnabled, speak } from './audio/speech'
 import { Bird } from './components/Bird'
 import { BigButton } from './components/ui'
+import { WakeAudio } from './components/WakeAudio'
 import { Balloon } from './games/Balloon'
 import { Ear } from './games/Ear'
 import { Echo } from './games/Echo'
@@ -128,6 +129,7 @@ export function App() {
   return (
     <>
       {screen}
+      <WakeAudio active={isGame || route === 'calibrate' || route === 'recalibrate'} />
       {askWater && (
         <Modal>
           <div className="modal__emoji">💧</div>

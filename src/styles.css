@@ -848,3 +848,54 @@ h2 {
     height: 260px;
   }
 }
+
+/* "Touch to continue" layer when the phone put the sound to sleep */
+.wake {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  border: none;
+  background: #e7f5ffee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.wake__text {
+  font-size: 1.6rem;
+  background: #fff;
+  padding: 14px 24px;
+  border-radius: 999px;
+  box-shadow: 0 6px 0 #a5d8ff;
+}
+
+.level-bar {
+  width: 220px;
+  height: 18px;
+  border-radius: 9px;
+  background: #ffffffaa;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.level-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #69db7c, #ffd43b);
+  border-radius: 9px;
+  transition: width 60ms linear;
+}
+
+.level-bar__mark {
+  position: relative;
+}
+
+.row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 10px 0;
+}

@@ -6,7 +6,7 @@ import { Bird, Bubble } from '../components/Bird'
 import { BigButton, Confetti, LevelPicker, ProgressDots, Screen, Stars, useSpeakOnce } from '../components/ui'
 import { EAR_INTERVALS, makeEarPair } from '../music/exercises'
 import { DEFAULT_RANGE } from '../music/notes'
-import { markPracticed, recordAccuracy, saveLevel, useProgress } from '../progress/store'
+import { gameDone, recordAccuracy, saveLevel, useProgress } from '../progress/store'
 import { pick, T } from '../texts'
 
 export const EAR_LEVELS = EAR_INTERVALS.length
@@ -64,7 +64,7 @@ function Round({ level, onExit, onAgain, onNextLevel }: { level: number; onExit:
       const stars = earStars(correct.current)
       const opened = saveLevel('ear', level, stars, EAR_LEVELS)
       recordAccuracy('ear', (correct.current / QUESTIONS) * 100)
-      markPracticed()
+      gameDone('ear')
       setSummary({ stars, opened })
       setPhase('result')
       speak(T.common.starsEarned(stars))

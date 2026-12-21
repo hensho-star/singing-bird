@@ -7,6 +7,14 @@ import { WakeAudio } from './components/WakeAudio'
 import { Balloon } from './games/Balloon'
 import { Ear } from './games/Ear'
 import { Echo } from './games/Echo'
+import { Karaoke } from './games/Karaoke'
+import { Siren } from './games/Siren'
+import { onBadge, startBadgeWatch, type Badge } from './progress/badges'
+import { Badges } from './screens/Badges'
+import { SongEditor } from './screens/SongEditor'
+import { Workout } from './screens/Workout'
+import { Confetti } from './components/ui'
+import { playSuccess } from './audio/synth'
 import { getProgress, updateProgress, useProgress } from './progress/store'
 import { Calibration } from './screens/Calibration'
 import { Home, type GameRoute } from './screens/Home'
@@ -15,7 +23,9 @@ import { Parents } from './screens/Parents'
 import { Welcome } from './screens/Welcome'
 import { T } from './texts'
 
-type Route = 'welcome' | 'calibrate' | 'home' | 'parents' | 'recalibrate' | GameRoute
+type Route = 'welcome' | 'calibrate' | 'home' | 'parents' | 'recalibrate' | 'songs' | 'workout' | 'badges' | GameRoute
+
+const GAMES: Route[] = ['balloon', 'echo', 'ear', 'siren', 'karaoke']
 
 const BREAK_AFTER_MS = 15 * 60 * 1000
 
@@ -35,6 +45,25 @@ export function App() {
   const singingSince = useRef<number | null>(null)
   const breakAt = useRef(BREAK_AFTER_MS)
   const sungMs = useRef(0)
+  const inWorkout = useRef(false)
+  const songsFrom = useRef<Route>('parents')
+  const [toast, setToast] = useState<Badge | null>(null)
+
+  // Badges: watch progress, and celebrate a new one.
+  useEffect(() => {
+    startBadgeWatch()
+    let timer: ReturnType<typeof setTimeout>
+    const off = onBadge((b) => {
+      setToast(b)
+      playSuccess()
+      clearTimeout(timer)
+      timer = setTimeout(() => setToast(null), 3500)
+    })
+    return () => {
+      off()
+      clearTimeout(timer)
+    }
+  }, [])
 
   // Settings saved on this phone.
   useEffect(() => {
@@ -64,7 +93,7 @@ export function App() {
   }
 
   // Count singing time, and suggest a break after 15 minutes.
-  const isGame = route === 'balloon' || route === 'echo' || route === 'ear'
+  const isGame = GAMES.includes(route)
   useEffect(() => {
     if (!isGame) return
     singingSince.current = Date.now()
@@ -92,6 +121,8 @@ export function App() {
     go(g)
   }
 
+  const leaveGame = () => (inWorkout.current ? setRoute('workout') : go('home'))
+
   let screen
   switch (route) {
     case 'welcome':
@@ -111,25 +142,84 @@ export function App() {
       screen = <Calibration onDone={() => go('home')} onBack={() => go('home')} />
       break
     case 'parents':
-      screen = <Parents onBack={() => go('home')} onRecalibrate={() => setRoute('recalibrate')} />
+      screen = (
+        <Parents
+          onBack={() => go('home')}
+          onRecalibrate={() => setRoute('recalibrate')}
+          onSongs={() => {
+            songsFrom.current = 'parents'
+            setRoute('songs')
+          }}
+        />
+      )
+      break
+    case 'songs':
+      screen = <SongEditor onBack={() => setRoute(songsFrom.current)} />
+      break
+    case 'workout':
+      screen = (
+        <Workout
+          onBack={() => {
+            inWorkout.current = false
+            go('home')
+          }}
+          onOpen={openGame}
+        />
+      )
+      break
+    case 'badges':
+      screen = <Badges onBack={() => go('home')} />
       break
     case 'balloon':
-      screen = <Balloon onBack={() => go('home')} />
+      screen = <Balloon onBack={leaveGame} />
       break
     case 'echo':
-      screen = <Echo onBack={() => go('home')} />
+      screen = <Echo onBack={leaveGame} />
       break
     case 'ear':
-      screen = <Ear onBack={() => go('home')} />
+      screen = <Ear onBack={leaveGame} />
+      break
+    case 'siren':
+      screen = <Siren onBack={leaveGame} />
+      break
+    case 'karaoke':
+      screen = (
+        <Karaoke
+          onBack={leaveGame}
+          onManage={() => {
+            songsFrom.current = 'karaoke'
+            setRoute('songs')
+          }}
+        />
+      )
       break
     default:
-      screen = <Home onOpen={openGame} onParents={() => go('parents')} />
+      inWorkout.current = false
+      screen = (
+        <Home
+          onOpen={openGame}
+          onParents={() => go('parents')}
+          onWorkout={() => {
+            inWorkout.current = true
+            go('workout')
+          }}
+          onBadges={() => go('badges')}
+        />
+      )
   }
 
   return (
     <>
       {screen}
-      <WakeAudio active={isGame || route === 'calibrate' || route === 'recalibrate'} />
+      <WakeAudio active={isGame || route === 'calibrate' || route === 'recalibrate' || route === 'songs'} />
+      {toast && (
+        <>
+          <Confetti />
+          <div className="toast" role="status">
+            {toast.emoji} {T.badges.new} {toast.name}
+          </div>
+        </>
+      )}
       {askWater && (
         <Modal>
           <div className="modal__emoji">💧</div>

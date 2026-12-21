@@ -1,12 +1,15 @@
 import { Bird, Bubble } from '../components/Bird'
 import { Stars } from '../components/ui'
 import { playPop } from '../audio/synth'
-import { streak, totalStars, useProgress } from '../progress/store'
+import { BADGES, workoutDone } from '../progress/badges'
+import { streak, totalStars, useProgress, type GameId } from '../progress/store'
+import { BUILTIN_SONGS } from '../music/songs'
 import { T } from '../texts'
 import { ECHO_LEVELS } from '../games/Echo'
 import { EAR_LEVELS } from '../games/Ear'
+import { SIREN_LEVELS } from '../games/Siren'
 
-export type GameRoute = 'balloon' | 'echo' | 'ear'
+export type GameRoute = GameId
 
 function levelStars(stars: Record<number, number>, levels: number): number {
   // Average over all levels, so the card fills up as she progresses.
@@ -14,15 +17,27 @@ function levelStars(stars: Record<number, number>, levels: number): number {
   return Math.round(sum / levels)
 }
 
-export function Home({ onOpen, onParents }: { onOpen: (g: GameRoute) => void; onParents: () => void }) {
+export function Home({
+  onOpen,
+  onParents,
+  onWorkout,
+  onBadges,
+}: {
+  onOpen: (g: GameRoute) => void
+  onParents: () => void
+  onWorkout: () => void
+  onBadges: () => void
+}) {
   const p = useProgress()
   const days = streak(p.days)
-  const cards: { id: GameRoute; color: string; stars: number }[] = [
+  const songStars = Math.round(BUILTIN_SONGS.reduce((a, s) => a + (p.karaoke[s.id] ?? 0), 0) / BUILTIN_SONGS.length)
+  const cards: { id: GameRoute; color: string; stars: number; wide?: boolean }[] = [
+    { id: 'karaoke', color: 'orange', stars: songStars, wide: true },
     { id: 'balloon', color: 'pink', stars: p.balloon.stars },
+    { id: 'siren', color: 'blue', stars: levelStars(p.siren.stars, SIREN_LEVELS) },
     { id: 'echo', color: 'green', stars: levelStars(p.echo.stars, ECHO_LEVELS) },
     { id: 'ear', color: 'purple', stars: levelStars(p.ear.stars, EAR_LEVELS) },
   ]
-  const soon = ['siren', 'path', 'song'] as const
   return (
     <div className="screen screen--home">
       <header className="home__top">
@@ -31,14 +46,23 @@ export function Home({ onOpen, onParents }: { onOpen: (g: GameRoute) => void; on
       </header>
       <main className="screen__body">
         <div className="home__hero">
-          <Bird mood="happy" size={120} />
+          <Bird mood="happy" size={110} />
           <Bubble>{T.home.hello}</Bubble>
         </div>
+        <button
+          className={`workout-btn ${workoutDone(p) ? 'workout-btn--done' : ''}`}
+          onClick={() => {
+            playPop()
+            onWorkout()
+          }}
+        >
+          {T.home.workout} {workoutDone(p) ? '✅' : ''}
+        </button>
         <div className="game-grid">
           {cards.map((c) => (
             <button
               key={c.id}
-              className={`game-card game-card--${c.color}`}
+              className={`game-card game-card--${c.color} ${c.wide ? 'game-card--wide' : ''}`}
               onClick={() => {
                 playPop()
                 onOpen(c.id)
@@ -49,15 +73,23 @@ export function Home({ onOpen, onParents }: { onOpen: (g: GameRoute) => void; on
               <Stars count={c.stars} size={20} />
             </button>
           ))}
-          {soon.map((id) => (
-            <div key={id} className="game-card game-card--soon" aria-disabled>
-              <span className="game-card__emoji">{T.games[id].emoji}</span>
-              <span className="game-card__name">{T.games[id].name}</span>
-              <span className="small">{T.home.soon}</span>
-            </div>
-          ))}
+          <button
+            className="game-card game-card--badges"
+            onClick={() => {
+              playPop()
+              onBadges()
+            }}
+          >
+            <span className="game-card__emoji">🏅</span>
+            <span className="game-card__name">{T.badges.title}</span>
+            <span className="small">
+              {p.badges.length}/{BADGES.length}
+            </span>
+          </button>
         </div>
-        <p className="hint">{T.privacy.short}</p>
+        <p className="hint" style={{ marginTop: 14, textAlign: 'center' }}>
+          {T.privacy.short}
+        </p>
         <button className="link-btn" onClick={onParents}>
           👪 {T.home.parents}
         </button>

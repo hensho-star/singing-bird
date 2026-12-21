@@ -1,7 +1,7 @@
 // Everything the app remembers, kept only on this phone (localStorage).
 import { useSyncExternalStore } from 'react'
 
-export type GameId = 'balloon' | 'echo' | 'ear'
+export type GameId = 'balloon' | 'echo' | 'ear' | 'siren' | 'karaoke'
 
 export interface LevelProgress {
   /** Highest level that is open to play (1 = first). */
@@ -25,6 +25,13 @@ export interface Progress {
   balloon: { best: number; stars: number }
   echo: LevelProgress
   ear: LevelProgress
+  siren: LevelProgress
+  /** Best stars per song id. */
+  karaoke: Record<string, number>
+  /** Badges she earned (ids). */
+  badges: string[]
+  /** Today's daily workout: which steps are done. */
+  workout: { date: string; done: GameId[] }
   /** Local dates (YYYY-MM-DD) she practised on. */
   days: string[]
   accuracy: AccuracyEntry[]
@@ -41,6 +48,10 @@ export function freshProgress(): Progress {
     balloon: { best: 0, stars: 0 },
     echo: { unlocked: 1, stars: {} },
     ear: { unlocked: 1, stars: {} },
+    siren: { unlocked: 1, stars: {} },
+    karaoke: {},
+    badges: [],
+    workout: { date: '', done: [] },
     days: [],
     accuracy: [],
   }
@@ -120,7 +131,7 @@ export function streak(days: string[], today = new Date()): number {
 }
 
 /** Saves stars for a level and opens the next level when she earned 2+. */
-export function saveLevel(game: 'echo' | 'ear', level: number, stars: number, maxLevel: number): boolean {
+export function saveLevel(game: 'echo' | 'ear' | 'siren', level: number, stars: number, maxLevel: number): boolean {
   let opened = false
   updateProgress((p) => {
     const lp = p[game]
@@ -144,5 +155,33 @@ export function recordAccuracy(game: GameId, value: number): void {
 
 export function totalStars(p: Progress): number {
   const sum = (lp: LevelProgress) => Object.values(lp.stars).reduce((a, b) => a + b, 0)
-  return p.balloon.stars + sum(p.echo) + sum(p.ear)
+  const songs = Object.values(p.karaoke ?? {}).reduce((a, b) => a + b, 0)
+  return p.balloon.stars + sum(p.echo) + sum(p.ear) + sum(p.siren) + songs
+}
+
+const doneListeners = new Set<(g: GameId) => void>()
+
+/** Called by every game when she finishes a round. */
+export function gameDone(game: GameId): void {
+  markPracticed()
+  const t = todayKey()
+  updateProgress((p) => {
+    const w = p.workout.date === t ? p.workout : { date: t, done: [] }
+    return w.done.includes(game) ? p : { ...p, workout: { date: t, done: [...w.done, game] } }
+  })
+  doneListeners.forEach((l) => l(game))
+}
+
+export function onGameDone(l: (g: GameId) => void): () => void {
+  doneListeners.add(l)
+  return () => doneListeners.delete(l)
+}
+
+export function saveSongStars(songId: string, stars: number): void {
+  updateProgress((p) => ({ ...p, karaoke: { ...p.karaoke, [songId]: Math.max(p.karaoke[songId] ?? 0, stars) } }))
+}
+
+export function subscribeProgress(l: () => void): () => void {
+  listeners.add(l)
+  return () => listeners.delete(l)
 }

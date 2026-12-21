@@ -7,8 +7,10 @@ import { DEFAULT_RANGE, letterName, solfegeName } from '../music/notes'
 import { resetProgress, streak, totalStars, updateProgress, useProgress } from '../progress/store'
 import { T } from '../texts'
 import { SoundCheck } from './SoundCheck'
+import { AccuracyChart, PracticeCalendar } from './ParentStats'
+import { BADGES } from '../progress/badges'
 
-function Gate({ onPass }: { onPass: () => void }) {
+export function Gate({ onPass }: { onPass: () => void }) {
   const [q] = useState(() => ({ a: 3 + Math.floor(Math.random() * 7), b: 3 + Math.floor(Math.random() * 7) }))
   const [value, setValue] = useState('')
   const [wrong, setWrong] = useState(false)
@@ -44,7 +46,15 @@ function Gate({ onPass }: { onPass: () => void }) {
   )
 }
 
-export function Parents({ onBack, onRecalibrate }: { onBack: () => void; onRecalibrate: () => void }) {
+export function Parents({
+  onBack,
+  onRecalibrate,
+  onSongs,
+}: {
+  onBack: () => void
+  onRecalibrate: () => void
+  onSongs: () => void
+}) {
   const [open, setOpen] = useState(false)
   const p = useProgress()
   const range = p.range ?? DEFAULT_RANGE
@@ -70,8 +80,26 @@ export function Parents({ onBack, onRecalibrate }: { onBack: () => void; onRecal
               <dd>{p.balloon.best.toFixed(1)} שניות</dd>
               <dt>{T.parents.accuracy}</dt>
               <dd>{avg === null ? '—' : `${avg}%`}</dd>
+              <dt>{T.parents.songs3}</dt>
+              <dd>{Object.values(p.karaoke).filter((s) => s >= 3).length}</dd>
+              <dt>{T.parents.badgesCount}</dt>
+              <dd>
+                {p.badges.length} / {BADGES.length}
+              </dd>
             </dl>
           </section>
+
+          <section className="card">
+            <h2>{T.parents.chart}</h2>
+            <p className="small">{T.parents.chartNote}</p>
+            <AccuracyChart p={p} />
+            <h2 style={{ marginTop: 14 }}>{T.parents.calendar}</h2>
+            <PracticeCalendar p={p} />
+          </section>
+
+          <BigButton color="orange" onClick={onSongs}>
+            {T.parents.mySongs}
+          </BigButton>
 
           <section className="card">
             <h2>{T.parents.range}</h2>

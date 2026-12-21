@@ -6,7 +6,7 @@ import { playSuccess } from '../audio/synth'
 import { Bird, Bubble } from '../components/Bird'
 import { MicGate } from '../components/MicGate'
 import { BigButton, Confetti, Screen, Stars, useSpeakOnce } from '../components/ui'
-import { markPracticed, updateProgress, useProgress } from '../progress/store'
+import { gameDone, updateProgress, useProgress } from '../progress/store'
 import { T } from '../texts'
 
 type Phase = 'intro' | 'quiet' | 'ready' | 'blowing' | 'result'
@@ -27,7 +27,7 @@ function BalloonPicture({ fill }: { fill: number }) {
   return (
     <svg viewBox="0 0 200 260" className="balloon" aria-hidden>
       <path d="M100 205 q-10 25 6 50" stroke="#868e96" strokeWidth="3" fill="none" />
-      <g style={{ transform: `scale(${scale})`, transformOrigin: '100px 205px', transition: 'transform 120ms linear' }}>
+      <g style={{ transform: `scale(${scale})`, transformOrigin: '100px 205px' }}>
         <ellipse cx="100" cy="110" rx="78" ry="92" fill="#ff6b9d" />
         <ellipse cx="72" cy="72" rx="16" ry="26" fill="#fff" opacity="0.45" transform="rotate(-20 72 72)" />
         <path d="M92 200 l8 10 l8 -10 z" fill="#e64980" />
@@ -86,7 +86,7 @@ function Inner({ mic }: { mic: Mic }) {
     setResult({ seconds: held, stars, newBest })
     if (stars > 0) {
       playSuccess()
-      markPracticed()
+      gameDone('balloon')
       updateProgress((p) => ({
         ...p,
         balloon: { best: Math.max(p.balloon.best, held), stars: Math.max(p.balloon.stars, stars) },

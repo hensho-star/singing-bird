@@ -31,7 +31,12 @@ const LOUD_SECONDS = 0.8
  * While the app itself is playing a note, the pitch is ignored so the
  * reference tone is not mistaken for her voice.
  */
-export function usePitch(mic: Mic | null, onFrame?: (f: PitchFrame) => void): PitchFrame {
+export function usePitch(
+  mic: Mic | null,
+  onFrame?: (f: PitchFrame) => void,
+  /** false = keep listening while the app plays (karaoke with headphones). */
+  ignoreOwnSound = true,
+): PitchFrame {
   const [frame, setFrame] = useState<PitchFrame>({ midi: null, rms: 0, hiRms: 0, dt: 0, loud: false })
   const cb = useRef(onFrame)
   cb.current = onFrame
@@ -64,7 +69,7 @@ export function usePitch(mic: Mic | null, onFrame?: (f: PitchFrame) => void): Pi
       const rms = Math.sqrt(sum / buf.length)
       const hiRms = Math.sqrt(hiSum / buf.length)
 
-      const busy = isPlaying() || isSpeaking()
+      const busy = (ignoreOwnSound && isPlaying()) || isSpeaking()
       let raw: number | null = null
       if (rms > MIN_RMS && !busy) {
         const [freq, clarity] = detector.findPitch(buf, mic.sampleRate)
@@ -80,7 +85,7 @@ export function usePitch(mic: Mic | null, onFrame?: (f: PitchFrame) => void): Pi
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [mic])
+  }, [mic, ignoreOwnSound])
 
   return frame
 }

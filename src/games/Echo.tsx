@@ -9,7 +9,7 @@ import { PitchMeter, TOLERANCE_CENTS } from '../components/PitchMeter'
 import { BigButton, Confetti, LevelPicker, ProgressDots, Screen, Stars, useSpeakOnce } from '../components/ui'
 import { makeEchoTarget, roundStars } from '../music/exercises'
 import { DEFAULT_RANGE } from '../music/notes'
-import { markPracticed, recordAccuracy, saveLevel, useProgress } from '../progress/store'
+import { gameDone, recordAccuracy, saveLevel, useProgress } from '../progress/store'
 import { pick, T } from '../texts'
 
 export const ECHO_LEVELS = 4
@@ -86,7 +86,7 @@ function Round({
       const stars = roundStars(s.current.successes, TARGETS_PER_ROUND)
       const opened = saveLevel('echo', level, stars, ECHO_LEVELS)
       recordAccuracy('echo', (s.current.successes / TARGETS_PER_ROUND) * 100)
-      markPracticed()
+      gameDone('echo')
       setSummary({ stars, opened })
       setPhase('result')
       speak(T.common.starsEarned(stars))

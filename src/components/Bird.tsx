@@ -60,7 +60,7 @@ export function Bird({ mood = 'idle', open = 0, size = 160, className = '' }: Pr
         <path
           d="M88 112 l12 10 l12 -10 q-12 6 -24 0 z"
           fill="#f76707"
-          style={{ transform: `translateY(${beakOpen * 10}px)`, transition: 'transform 80ms linear' }}
+          style={{ transform: `translateY(${beakOpen * 10}px)` }}
         />
         <path d="M86 108 q14 -10 28 0 l-14 12 z" fill="#ff922b" />
       </g>
